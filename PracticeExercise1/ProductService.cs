@@ -2,7 +2,7 @@
 
 public class ProductService : IProducts
 {
-    public List<Products> Products = new List<Products>();
+    public List<Product> Products = new List<Product>();
     public int NextId = 1;
     
     public void AddProduct()
@@ -15,7 +15,7 @@ public class ProductService : IProducts
         Console.WriteLine("Enter product quantity:");
         int quantity = int.Parse(Console.ReadLine() ?? "0");
 
-        Products.Add(new Products
+        Products.Add(new Product
         {
             Id = NextId++,
             Name = name,
@@ -23,8 +23,42 @@ public class ProductService : IProducts
             Quantity = quantity 
 
         });
-        
-        Console.WriteLine("Product added");
+
+        SaveProductsToFile();
+
+        Console.WriteLine("Product added and saved to file.");
+    }
+    
+    public void LoadProductsFromFile()
+    {
+        var filePath = "Products.txt";
+        if (File.Exists(filePath))
+        {
+            var lines = File.ReadAllLines(filePath);
+            foreach (var line in lines)
+            {
+                var parts = line.Split(',');
+                if (parts.Length == 4)
+                {
+                    Products.Add(new Product
+                    {
+                        Id = int.Parse(parts[0]),
+                        Name = parts[1],
+                        Price = double.Parse(parts[2]),
+                        Quantity = int.Parse(parts[3])
+                    });
+                }
+            }
+            
+            if (Products.Count > 0)
+                NextId = Products.Max(p => p.Id) + 1;
+        }
+    }
+    
+    private void SaveProductsToFile()
+    {
+        string filePath = "Products.txt";
+        File.WriteAllLines(filePath, Products.Select(p => $"{p.Id},{p.Name},{p.Price},{p.Quantity}"));
     }
 
     public void RemoveProduct(int id)
@@ -32,13 +66,14 @@ public class ProductService : IProducts
         Products.RemoveAll(p => p.Id == id);
         
         Console.WriteLine("Product removed");
+        SaveProductsToFile();
     }
 
     public void FindProductByName(string? name)
     
     {
         Console.WriteLine("Product:");
-        var product = Products.FirstOrDefault(p => p.Name == name);
+        var product = Products.FirstOrDefault(p => p.Name != null && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (product != null)
         {
             Console.WriteLine($"Product found: {product.Name} - {product.Price} Lei - Quantity: {product.Quantity}");
@@ -53,6 +88,8 @@ public class ProductService : IProducts
     {
         var product = Products.Find(p => p.Id == id);
         if (product != null) product.Price = newPrice;
+        
+        SaveProductsToFile();
     }
 
     public void CalculateAllStockPrice()

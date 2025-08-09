@@ -6,9 +6,11 @@ public class Program
 {
     static void Main()
     {
-        ProductService service = new ProductService();
-        bool running = true;
+        var service = new ProductService();
+        service.LoadProductsFromFile();
 
+        bool running = true;
+        
         
         while (running)
         {
